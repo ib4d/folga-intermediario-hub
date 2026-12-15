@@ -1,6 +1,6 @@
 "use server";
 
-import ExcelJS from "exceljs";
+import { ExportWorkbook } from "@/lib/xlsx-export";
 import { CandidateStatus, Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -34,35 +34,10 @@ function formatDateTime(value: Date | null | undefined): string {
   });
 }
 
-async function workbookToBase64(workbook: ExcelJS.Workbook): Promise<string> {
+async function workbookToBase64(workbook: ExportWorkbook): Promise<string> {
   const buffer = await workbook.xlsx.writeBuffer();
 
   return Buffer.from(buffer).toString("base64");
-}
-
-function autoFitColumns(worksheet: ExcelJS.Worksheet): void {
-  worksheet.columns.forEach((column) => {
-    let maxLength = 12;
-
-    column.eachCell?.({ includeEmpty: true }, (cell) => {
-      const value = cell.value;
-      const text =
-        value === null || value === undefined ? "" : String(value);
-
-      maxLength = Math.max(maxLength, text.length + 2);
-    });
-
-    column.width = Math.min(Math.max(maxLength, 12), 40);
-  });
-}
-
-function applyHeaderStyle(worksheet: ExcelJS.Worksheet): void {
-  const headerRow = worksheet.getRow(1);
-
-  headerRow.font = { bold: true };
-  headerRow.alignment = { vertical: "middle", horizontal: "center" };
-
-  worksheet.views = [{ state: "frozen", ySplit: 1 }];
 }
 
 function normalizeStringFilter(value: unknown): string | undefined {
@@ -122,7 +97,7 @@ export async function exportCandidatesXLSX(
     },
   });
 
-  const workbook = new ExcelJS.Workbook();
+  const workbook = new ExportWorkbook();
 
   workbook.creator = "ORI CRUIT HUB";
   workbook.created = new Date();
@@ -165,8 +140,7 @@ export async function exportCandidatesXLSX(
     });
   });
 
-  applyHeaderStyle(worksheet);
-  autoFitColumns(worksheet);
+  worksheet.fitColumns(40);
 
   const base64 = await workbookToBase64(workbook);
   const filename = `candidates_export_${new Date().toISOString().split("T")[0]}.xlsx`;
@@ -196,7 +170,7 @@ export async function exportLegalReviewXLSX(): Promise<ExportResponse> {
     },
   });
 
-  const workbook = new ExcelJS.Workbook();
+  const workbook = new ExportWorkbook();
 
   workbook.creator = "ORI CRUIT HUB";
   workbook.created = new Date();
@@ -225,8 +199,7 @@ export async function exportLegalReviewXLSX(): Promise<ExportResponse> {
     });
   });
 
-  applyHeaderStyle(worksheet);
-  autoFitColumns(worksheet);
+  worksheet.fitColumns(40);
 
   const base64 = await workbookToBase64(workbook);
   const filename = `legal_review_${new Date().toISOString().split("T")[0]}.xlsx`;
@@ -254,7 +227,7 @@ export async function exportLogisticsArrivalsXLSX(): Promise<ExportResponse> {
     },
   });
 
-  const workbook = new ExcelJS.Workbook();
+  const workbook = new ExportWorkbook();
 
   workbook.creator = "ORI CRUIT HUB";
   workbook.created = new Date();
@@ -284,8 +257,7 @@ export async function exportLogisticsArrivalsXLSX(): Promise<ExportResponse> {
     });
   });
 
-  applyHeaderStyle(worksheet);
-  autoFitColumns(worksheet);
+  worksheet.fitColumns(40);
 
   const base64 = await workbookToBase64(workbook);
   const filename = `logistics_arrivals_${new Date().toISOString().split("T")[0]}.xlsx`;
