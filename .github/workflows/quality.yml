@@ -64,6 +64,9 @@ jobs:
       - name: Run broker regression checks
         run: npm run check:broker
 
+      - name: Check XLSX export compatibility
+        run: npx --no-install tsx scripts/check-xlsx-export.ts
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 

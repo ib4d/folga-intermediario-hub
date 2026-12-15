@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs";
+import { ExportWorkbook } from "@/lib/xlsx-export";
 
 function formatDate(value: Date | string | null | undefined): string {
   if (!value) return "";
@@ -39,25 +39,6 @@ function escapeCsv(value: unknown): string {
 
 function csvRow(values: unknown[]): string {
   return values.map((value) => escapeCsv(value)).join(";");
-}
-
-function applyHeaderStyle(worksheet: ExcelJS.Worksheet): void {
-  const headerRow = worksheet.getRow(1);
-  headerRow.font = { bold: true };
-  headerRow.alignment = { vertical: "middle", horizontal: "center" };
-  worksheet.views = [{ state: "frozen", ySplit: 1 }];
-}
-
-function autoFitColumns(worksheet: ExcelJS.Worksheet): void {
-  worksheet.columns.forEach((column) => {
-    let maxLength = 12;
-    column.eachCell?.({ includeEmpty: true }, (cell) => {
-      const value = cell.value;
-      const text = value === null || value === undefined ? "" : String(value);
-      maxLength = Math.max(maxLength, text.length + 2);
-    });
-    column.width = Math.min(Math.max(maxLength, 12), 42);
-  });
 }
 
 export interface BrokerExportRow {
@@ -187,8 +168,8 @@ export interface BrokerLeadDetailExportData {
   }>;
 }
 
-export async function buildBrokersWorkbook(rows: BrokerExportRow[]): Promise<ExcelJS.Workbook> {
-  const workbook = new ExcelJS.Workbook();
+export async function buildBrokersWorkbook(rows: BrokerExportRow[]): Promise<ExportWorkbook> {
+  const workbook = new ExportWorkbook();
   workbook.creator = "ORI CRUIT HUB";
   workbook.created = new Date();
 
@@ -233,8 +214,7 @@ export async function buildBrokersWorkbook(rows: BrokerExportRow[]): Promise<Exc
     });
   });
 
-  applyHeaderStyle(worksheet);
-  autoFitColumns(worksheet);
+  worksheet.fitColumns(42);
   return workbook;
 }
 
@@ -282,8 +262,8 @@ export function buildBrokersCsv(rows: BrokerExportRow[]): string {
   return lines.join("\n");
 }
 
-export async function buildBrokerLeadsWorkbook(rows: BrokerLeadExportRow[]): Promise<ExcelJS.Workbook> {
-  const workbook = new ExcelJS.Workbook();
+export async function buildBrokerLeadsWorkbook(rows: BrokerLeadExportRow[]): Promise<ExportWorkbook> {
+  const workbook = new ExportWorkbook();
   workbook.creator = "ORI CRUIT HUB";
   workbook.created = new Date();
 
@@ -326,8 +306,7 @@ export async function buildBrokerLeadsWorkbook(rows: BrokerLeadExportRow[]): Pro
     });
   });
 
-  applyHeaderStyle(worksheet);
-  autoFitColumns(worksheet);
+  worksheet.fitColumns(42);
   return workbook;
 }
 
@@ -373,8 +352,8 @@ export function buildBrokerLeadsCsv(rows: BrokerLeadExportRow[]): string {
   return lines.join("\n");
 }
 
-export async function buildBrokerDetailWorkbook(data: BrokerDetailExportData): Promise<ExcelJS.Workbook> {
-  const workbook = new ExcelJS.Workbook();
+export async function buildBrokerDetailWorkbook(data: BrokerDetailExportData): Promise<ExportWorkbook> {
+  const workbook = new ExportWorkbook();
   workbook.creator = "ORI CRUIT HUB";
   workbook.created = new Date();
 
@@ -406,8 +385,7 @@ export async function buildBrokerDetailWorkbook(data: BrokerDetailExportData): P
     ["Actualizado", formatDateTime(data.updatedAt)],
   ].forEach(([field, value]) => summary.addRow({ field, value }));
 
-  applyHeaderStyle(summary);
-  autoFitColumns(summary);
+  summary.fitColumns(42);
 
   const leads = workbook.addWorksheet("Leads");
   leads.columns = [
@@ -424,8 +402,7 @@ export async function buildBrokerDetailWorkbook(data: BrokerDetailExportData): P
       rawStatus: lead.rawStatus ?? "",
     });
   });
-  applyHeaderStyle(leads);
-  autoFitColumns(leads);
+  leads.fitColumns(42);
 
   const referrals = workbook.addWorksheet("Referrals");
   referrals.columns = [
@@ -452,8 +429,7 @@ export async function buildBrokerDetailWorkbook(data: BrokerDetailExportData): P
       sourceInvoiceSheet: referral.sourceInvoiceSheet ?? "",
     });
   });
-  applyHeaderStyle(referrals);
-  autoFitColumns(referrals);
+  referrals.fitColumns(42);
 
   const invoices = workbook.addWorksheet("Facturas");
   invoices.columns = [
@@ -480,8 +456,7 @@ export async function buildBrokerDetailWorkbook(data: BrokerDetailExportData): P
       status: invoice.status,
     });
   });
-  applyHeaderStyle(invoices);
-  autoFitColumns(invoices);
+  invoices.fitColumns(42);
 
   return workbook;
 }
@@ -551,8 +526,8 @@ export function buildBrokerDetailCsv(data: BrokerDetailExportData): string {
   return lines.join("\n");
 }
 
-export async function buildBrokerLeadDetailWorkbook(data: BrokerLeadDetailExportData): Promise<ExcelJS.Workbook> {
-  const workbook = new ExcelJS.Workbook();
+export async function buildBrokerLeadDetailWorkbook(data: BrokerLeadDetailExportData): Promise<ExportWorkbook> {
+  const workbook = new ExportWorkbook();
   workbook.creator = "ORI CRUIT HUB";
   workbook.created = new Date();
 
@@ -584,8 +559,7 @@ export async function buildBrokerLeadDetailWorkbook(data: BrokerLeadDetailExport
     ["Notas", data.notes ?? ""],
   ].forEach(([field, value]) => summary.addRow({ field, value }));
 
-  applyHeaderStyle(summary);
-  autoFitColumns(summary);
+  summary.fitColumns(42);
 
   const attempts = workbook.addWorksheet("Contactos");
   attempts.columns = [
@@ -610,8 +584,7 @@ export async function buildBrokerLeadDetailWorkbook(data: BrokerLeadDetailExport
     });
   });
 
-  applyHeaderStyle(attempts);
-  autoFitColumns(attempts);
+  attempts.fitColumns(42);
 
   return workbook;
 }
