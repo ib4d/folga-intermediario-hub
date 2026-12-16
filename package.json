@@ -24,6 +24,7 @@
     "check:release": "node scripts/check-release.mjs",
     "check:runtime-deps": "node scripts/check-runtime-deps.mjs",
     "progress:release": "node scripts/release-progress.mjs",
+    "check:demo": "tsx scripts/check-demo-regressions.ts",
     "check:ocr": "tsx scripts/check-ocr-regressions.ts",
     "check:broker": "node scripts/check-broker-regressions.mjs"
   },

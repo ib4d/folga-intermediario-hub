@@ -1,5 +1,6 @@
 "use server";
 
+import { normalizeImportedPhone } from "@/lib/imported-phone";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { CandidateStatus, Prisma, Role } from "@prisma/client";
@@ -120,12 +121,6 @@ function scorePotentialHeaderRow(row: unknown[]): number {
   }, 0);
 }
 
-function normalizePhone(value: string | null): string | null {
-  if (!value) return null;
-  const cleaned = value.replace(/[^\d+]/g, "");
-  return cleaned.length > 0 ? cleaned : null;
-}
-
 function looksLikePhoneLine(value: string): boolean {
   const digitsOnly = value.replace(/\D/g, "");
   return digitsOnly.length >= 7;
@@ -184,7 +179,7 @@ function parseBasicDataBlock(row: SpreadsheetRow) {
     .filter(Boolean);
 
   const fullName = lines[0] ?? null;
-  const phoneLine = lines.find(looksLikePhoneLine) ?? null;
+  const phone = lines.slice(1).map(normalizeImportedPhone).find(Boolean) ?? null;
   const emailLine =
     lines.find((line) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(line)) ?? null;
   const split = splitImportedName(fullName);
@@ -193,7 +188,7 @@ function parseBasicDataBlock(row: SpreadsheetRow) {
     fullName,
     firstName: split.firstName,
     lastName: split.lastName,
-    phone: normalizePhone(phoneLine),
+    phone,
     email: emailLine,
   };
 }
@@ -239,16 +234,8 @@ function findEmailFallback(row: SpreadsheetRow): string | null {
   );
 }
 
-function findPhoneFallback(row: SpreadsheetRow): string | null {
-  const explicit = normalizeOptionalString(getCellValue(row, ["telefon", "phone", "tel"]));
-  if (explicit) return normalizePhone(explicit);
-
-  const fallback =
-    Object.values(row)
-      .map(normalizeOptionalString)
-      .find((value) => !!value && looksLikePhoneLine(value)) ?? null;
-
-  return normalizePhone(fallback);
+function readImportedPhone(row: SpreadsheetRow): string | null {
+  return normalizeImportedPhone(getCellValue(row, ["telefon", "teléfono", "phone", "tel", "numer telefonu"]));
 }
 
 function mapNationalityToCountryCode(value: string | null): string | null {
@@ -381,7 +368,7 @@ function buildImportedCandidateBase(row: SpreadsheetRow) {
   const importedEmail =
     findEmailFallback(row) ?? basicData.email;
   const importedPhone =
-    findPhoneFallback(row) ?? basicData.phone;
+    readImportedPhone(row) ?? basicData.phone;
   const importedNationality =
     normalizeOptionalString(
       getCellValue(row, ["narodowosc", "nationality", "obywatelstwo", "legalizacion"])

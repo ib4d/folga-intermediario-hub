@@ -61,6 +61,9 @@ jobs:
       - name: Run OCR regression checks
         run: npm run check:ocr
 
+      - name: Demo operational regressions
+        run: npm run check:demo
+
       - name: Run broker regression checks
         run: npm run check:broker
 

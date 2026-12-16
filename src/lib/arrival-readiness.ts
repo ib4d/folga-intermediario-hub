@@ -1,6 +1,7 @@
 import { Candidate, LocationStatus, LogisticsEvent } from "@prisma/client";
 
-import { getCandidateLegalOutcome } from "@/lib/legal-outcome";
+import { toWarsawDateTimeInput } from "@/lib/logistics-time";
+import { getCandidateLegalOutcome, getLegalBlockingFollowUps } from "@/lib/legal-outcome";
 
 export type JourneyState =
   | "SIN_TRANSPORTE"
@@ -60,11 +61,7 @@ function toSafeDate(value: Date | string | null | undefined) {
 }
 
 function isSameDay(left: Date, right: Date) {
-  return (
-    left.getFullYear() === right.getFullYear() &&
-    left.getMonth() === right.getMonth() &&
-    left.getDate() === right.getDate()
-  );
+  return toWarsawDateTimeInput(left).slice(0, 10) === toWarsawDateTimeInput(right).slice(0, 10);
 }
 
 function getJourneyState(params: {
@@ -126,7 +123,7 @@ export function getArrivalReadiness(candidate: ArrivalCandidate): ArrivalReadine
   const pickupAssigned = Boolean(latestEvent?.pickedUpBy?.trim());
   const accommodationAssigned = Boolean(candidate.accommodation?.trim());
   const arrivalNotesPresent = Boolean(candidate.arrivalNotes?.trim());
-  const legalFollowUpOpen = (legalOutcome?.followUpActions.length ?? 0) > 0;
+  const legalFollowUpOpen = getLegalBlockingFollowUps(legalOutcome).length > 0;
   const arrivalDate = toSafeDate(latestEvent?.arrivalDate ?? candidate.arrivalDate);
   const confirmedArrival =
     Boolean(latestEvent?.confirmed) || candidate.locationStatus === LocationStatus.EN_POLONIA;
