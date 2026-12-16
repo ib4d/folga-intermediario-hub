@@ -111,11 +111,17 @@ RUN chown nextjs:nodejs .next-prod
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder --chown=nextjs:nodejs /app/.next-prod/standalone ./
+# PDF.js loads the worker, fonts and its native canvas dynamically at runtime.
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/pdfjs-dist ./node_modules/pdfjs-dist
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@napi-rs ./node_modules/@napi-rs
 COPY --from=builder --chown=nextjs:nodejs /app/.next-prod/static ./.next-prod/static
 
 RUN chown -R nextjs:nodejs public
 
 USER nextjs
+
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/check-pdf-runtime.mjs ./scripts/check-pdf-runtime.mjs
+RUN node scripts/check-pdf-runtime.mjs
 
 EXPOSE 3000
 
