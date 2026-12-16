@@ -1,5 +1,6 @@
 "use server";
 
+import { parseArrivalDate } from "@/lib/logistics-time";
 import { prisma } from "@/lib/prisma";
 import { LocationStatus, Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -20,12 +21,6 @@ function nullableString(value: FormDataEntryValue | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function nullableDate(value: FormDataEntryValue | null): Date | null {
-  if (typeof value !== "string" || !value.trim()) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 function buildSafeLogisticsUpdate(
   data: Record<string, unknown>
 ): Prisma.LogisticsEventUpdateInput {
@@ -37,9 +32,8 @@ function buildSafeLogisticsUpdate(
   if (typeof data.pickedUpBy === "string") update.pickedUpBy = data.pickedUpBy;
   if (typeof data.description === "string") update.description = data.description;
   if (typeof data.confirmed === "boolean") update.confirmed = data.confirmed;
-  if (typeof data.arrivalDate === "string" || data.arrivalDate instanceof Date) {
-    const arrivalDate = new Date(data.arrivalDate);
-    if (!Number.isNaN(arrivalDate.getTime())) update.arrivalDate = arrivalDate;
+  if (data.arrivalDate instanceof Date || (typeof data.arrivalDate === "string" && data.arrivalDate.trim())) {
+    update.arrivalDate = parseArrivalDate(data.arrivalDate);
   }
 
   return update;
@@ -75,7 +69,7 @@ export async function createLogisticsEvent(formData: FormData) {
   if (!candidateId) throw new Error("Falta el candidato");
 
   const transportType = nullableString(formData.get("transportType"));
-  const arrivalDate = nullableDate(formData.get("arrivalDate"));
+  const arrivalDate = parseArrivalDate(formData.get("arrivalDate"));
   const terminal = nullableString(formData.get("terminal"));
   const flightOrTrain = nullableString(formData.get("flightOrTrain"));
   const pickedUpBy = nullableString(formData.get("pickedUpBy"));

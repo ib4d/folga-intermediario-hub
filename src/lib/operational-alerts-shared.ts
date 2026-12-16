@@ -3,7 +3,7 @@ import type { Candidate, Document, LogisticsEvent } from "@prisma/client";
 
 import { getArrivalReadiness } from "@/lib/arrival-readiness";
 import { getCandidateDocumentChecklist } from "@/lib/document-checklist";
-import { getCandidateLegalOutcome } from "@/lib/legal-outcome";
+import { getCandidateLegalOutcome, getLegalBlockingFollowUps } from "@/lib/legal-outcome";
 
 export type OperationalAlertType =
   | "LOGISTICS_MISSING_TRANSPORT"
@@ -97,12 +97,13 @@ export function getCandidateOperationalAlerts(candidate: OperationalCandidate): 
     });
   }
 
-  if (hasScheduledArrival && legalOutcome?.followUpActions.length) {
+  const legalBlockingFollowUps = getLegalBlockingFollowUps(legalOutcome);
+  if (hasScheduledArrival && legalBlockingFollowUps.length) {
     alerts.push({
       type: "LOGISTICS_LEGAL_BLOCKER",
       severity: "danger",
       title: "Bloqueo legal antes de llegada",
-      message: `El viaje de ${displayName} tiene seguimiento legal pendiente: ${legalOutcome.followUpActions.join(", ")}.`,
+      message: `El viaje de ${displayName} tiene seguimiento legal pendiente: ${legalBlockingFollowUps.join(", ")}.`,
     });
   }
 

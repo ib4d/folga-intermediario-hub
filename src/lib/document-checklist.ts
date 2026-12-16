@@ -86,6 +86,18 @@ function buildDuplicateGroups(documents: Document[]): DocumentDuplicateGroup[] {
   return Array.from(groups.values()).filter((group) => group.count > 1);
 }
 
+function selectPrimaryDocument(documents: Document[], type: DocumentType): Document | undefined {
+  const candidates = documents.filter((document) => {
+    const disposition = getDocumentDisposition(document);
+    return document.type === type && disposition !== "BACK" && disposition !== "SUPPORTING" && disposition !== "DUPLICATE";
+  });
+  const primary = (document: Document) => getDocumentDisposition(document) === "PRIMARY";
+  return candidates.find((document) => document.isVerified && primary(document))
+    ?? candidates.find((document) => document.isVerified)
+    ?? candidates.find(primary)
+    ?? candidates[0];
+}
+
 export function getCandidateDocumentChecklist(
   candidate: CandidateWithDocuments,
   options: { includePaymentStatus?: boolean } = {},
@@ -125,12 +137,13 @@ export function getCandidateDocumentChecklist(
   const duplicates = buildDuplicateGroups(candidate.documents);
 
   for (const type of required) {
-    if (uploadedUnique.includes(type as DocumentType) && !verifiedUnique.includes(type as DocumentType)) {
+    const selected = selectPrimaryDocument(candidate.documents, type as DocumentType);
+    if (uploadedUnique.includes(type as DocumentType) && !selected?.isVerified) {
       blockers.push(`${type} cargado pero aun no verificado`);
     }
   }
 
-  const passportDocument = candidate.documents.find((document) => document.type === DocumentType.PASSPORT);
+  const passportDocument = selectPrimaryDocument(candidate.documents, DocumentType.PASSPORT);
   const passportExpiry = getDocumentDisplayExpiry(passportDocument ?? null);
   if (!passportDocument) {
     blockers.push("Falta documento de pasaporte");
@@ -140,7 +153,7 @@ export function getCandidateDocumentChecklist(
     blockers.push("Pasaporte vencido");
   }
 
-  const kartaDocument = candidate.documents.find((document) => document.type === DocumentType.KARTA_POBYTU);
+  const kartaDocument = selectPrimaryDocument(candidate.documents, DocumentType.KARTA_POBYTU);
   const kartaExpiry = getDocumentDisplayExpiry(kartaDocument ?? null);
   if (candidate.kartaPobytuNumber && kartaDocument && !kartaExpiry) {
     blockers.push("Karta Pobytu sin fecha de vencimiento confirmada");

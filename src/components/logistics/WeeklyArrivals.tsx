@@ -5,6 +5,7 @@ import { Car, CheckCircle, Clock, MapPin, Plane, Train, User } from "lucide-reac
 import { useState } from "react";
 
 import { confirmLogisticsEvent, updateLogisticsEvent } from "@/app/actions/logistics";
+import { formatWarsawDateTime, toWarsawDateTimeInput } from "@/lib/logistics-time";
 import { getArrivalReadiness } from "@/lib/arrival-readiness";
 import { type AppLanguage, t } from "@/lib/i18n";
 import { getCandidateLegalOutcome } from "@/lib/legal-outcome";
@@ -131,7 +132,7 @@ function WeeklyArrivalCard({
             </h4>
             <p className="logistics-weekly-card-date">
               {event.arrivalDate
-                ? new Date(event.arrivalDate).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })
+                ? formatWarsawDateTime(event.arrivalDate, language)
                 : labels("logistics.pendingDate")}
             </p>
           </div>
@@ -230,7 +231,7 @@ function WeeklyArrivalCard({
               type="datetime-local"
               name="arrivalDate"
               className="input"
-              defaultValue={toDateTimeLocalValue(event.arrivalDate)}
+              defaultValue={toWarsawDateTimeInput(event.arrivalDate)}
             />
           </div>
 
@@ -276,12 +277,4 @@ function WeeklyArrivalCard({
       ) : null}
     </div>
   );
-}
-
-function toDateTimeLocalValue(value: Date | string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const timezoneOffset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - timezoneOffset).toISOString().slice(0, 16);
 }

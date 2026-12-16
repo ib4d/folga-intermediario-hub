@@ -1,4 +1,4 @@
-import { Candidate } from "@prisma/client";
+import type { Candidate } from "@prisma/client";
 
 export interface ParsedLegalOutcome {
   category: string | null;
@@ -32,6 +32,18 @@ export function parseStructuredLegalOutcome(source: string | null): ParsedLegalO
       .map((action) => action.trim())
       .filter(Boolean),
   };
+}
+
+export const PREPARE_FOR_LOGISTICS = "Preparar para logistica";
+
+function followUpKey(action: string) {
+  return action.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
+}
+
+export function getLegalBlockingFollowUps(outcome: ParsedLegalOutcome | null): string[] {
+  return (outcome?.followUpActions ?? []).filter(
+    (action) => followUpKey(action) !== followUpKey(PREPARE_FOR_LOGISTICS),
+  );
 }
 
 export function getCandidateLegalOutcome(

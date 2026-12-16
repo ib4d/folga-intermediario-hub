@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Car, MapPin, Calendar, Clock, ChevronDown, ChevronUp } from "lucide-react";
+import { formatWarsawDateTime } from "@/lib/logistics-time";
 import { createLogisticsEvent } from "@/app/actions/logistics";
 
 type CandidateWithLogistics = import("@prisma/client").Candidate & {
@@ -50,7 +51,7 @@ export default function LogisticsCard({ candidate }: { candidate: CandidateWithL
               {lastEvent ? (
                 <span>
                   <Calendar size={12} style={{ display: "inline" }} />{" "}
-                  {lastEvent.arrivalDate ? new Date(lastEvent.arrivalDate).toLocaleString("es-ES") : "N/A"}
+                  {lastEvent.arrivalDate ? formatWarsawDateTime(lastEvent.arrivalDate, "es") : "N/A"}
                 </span>
               ) : null}
             </div>
@@ -69,7 +70,7 @@ export default function LogisticsCard({ candidate }: { candidate: CandidateWithL
             <div style={{ backgroundColor: "var(--white-smoke)", padding: "1rem", border: "1px solid var(--pitch-black)", marginBottom: "1rem" }}>
               <p style={{ margin: "0 0 0.5rem 0", fontWeight: "bold" }}>Ultimo viaje registrado:</p>
               <p style={{ margin: 0, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Calendar size={16} /> {lastEvent.arrivalDate ? new Date(lastEvent.arrivalDate).toLocaleString("es-ES") : "N/A"}
+                <Calendar size={16} /> {lastEvent.arrivalDate ? formatWarsawDateTime(lastEvent.arrivalDate, "es") : "N/A"}
               </p>
               <p style={{ margin: 0, display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Car size={16} /> {lastEvent.transportType}
@@ -102,7 +103,7 @@ export default function LogisticsCard({ candidate }: { candidate: CandidateWithL
               <option value="PROPIO">Propio</option>
             </select>
 
-            <label className="label" style={{ marginBottom: 0 }}>Fecha y Hora de Llegada</label>
+            <label className="label" style={{ marginBottom: 0 }}>Fecha y Hora de Llegada (hora de Polonia)</label>
             <input type="datetime-local" name="arrivalDate" className="input" required />
 
             <label className="label" style={{ marginBottom: 0 }}>Terminal / Estacion</label>

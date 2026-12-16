@@ -1,6 +1,7 @@
 "use client";
 
 import { updateCandidateStatus } from "@/app/actions/candidates";
+import { PREPARE_FOR_LOGISTICS } from "@/lib/legal-outcome";
 import { getCandidateDocumentChecklist } from "@/lib/document-checklist";
 import { canViewCandidatePayment } from "@/lib/permissions";
 import { Candidate, Document, Role } from "@prisma/client";
@@ -39,7 +40,7 @@ const FOLLOW_UP_ACTIONS = [
   "Solicitar documento faltante",
   "Revisar duplicados / frente-reverso",
   "Escalar a legal senior",
-  "Preparar para logistica",
+  PREPARE_FOR_LOGISTICS,
 ];
 
 function buildOutcomeSummary({

@@ -7,6 +7,7 @@ import LogisticsDashboard from "@/components/logistics/LogisticsDashboard";
 import PageHeader from "@/components/ui/PageHeader";
 import { normalizeLanguage, t } from "@/lib/i18n";
 import { LOGISTICS_BLOCKED_STATUSES } from "@/lib/logistics-policy";
+import { addWarsawCalendarDays, toWarsawDateTimeInput, parseArrivalDate } from "@/lib/logistics-time";
 import { getCandidateLegalOutcome } from "@/lib/legal-outcome";
 import { getDocumentDisplayExpiry, getDocumentDisposition } from "@/lib/document-display";
 import { canManageLogistics, canViewCandidateAudit } from "@/lib/permissions";
@@ -37,15 +38,13 @@ export default async function LogisticaPage() {
     orderBy: { updatedAt: "desc" },
   });
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const nextWeek = new Date(today);
-  nextWeek.setDate(today.getDate() + 7);
+  const today = parseArrivalDate(`${toWarsawDateTimeInput(new Date()).slice(0, 10)}T00:00`);
+  const nextWeek = addWarsawCalendarDays(today, 7);
 
   const weeklyEvents = await prisma.logisticsEvent.findMany({
     where: {
       organizationId: tenant.organizationId,
-      arrivalDate: { gte: today, lte: nextWeek },
+      arrivalDate: { gte: today, lt: nextWeek },
       candidate: {
         status: { notIn: [...LOGISTICS_BLOCKED_STATUSES] },
         isArchived: false,
