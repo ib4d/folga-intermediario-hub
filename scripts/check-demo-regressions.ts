@@ -8,7 +8,23 @@ import { getLegalBlockingFollowUps, parseStructuredLegalOutcome } from "../src/l
 import { addWarsawCalendarDays, formatWarsawDateTime, parseArrivalDate, toWarsawDateTimeInput } from "../src/lib/logistics-time";
 import { getCandidateOperationalAlerts, type OperationalCandidate } from "../src/lib/operational-alerts-shared";
 
+import { classifyReviewFieldSources, getReviewOcrMode } from "../src/lib/review-ocr-status";
+
 async function main() {
+  const savedFields = { firstName: "OCR", expiryDate: "MRZ", notes: "MANUAL", city: "CANDIDATE" } as const;
+  const legacyFailure = getReviewOcrMode("VERIFIED", "OCR_FAILED", "No se extrajeron campos");
+  assert.equal(legacyFailure, "failed");
+  assert.deepEqual(classifyReviewFieldSources(savedFields, legacyFailure), {
+    firstName: "RECORD", expiryDate: "RECORD", notes: "MANUAL", city: "CANDIDATE",
+  });
+  assert.equal(getReviewOcrMode("REVIEW_REQUIRED", undefined, "Error persistido"), "failed");
+  assert.equal(getReviewOcrMode("FAILED", undefined, undefined), "failed");
+  assert.equal(getReviewOcrMode("manual_review", undefined, " "), "manual");
+  assert.equal(classifyReviewFieldSources(savedFields, "manual").expiryDate, "RECORD");
+  const successfulOcr = getReviewOcrMode("REVIEW_REQUIRED", "OCR_CAPTURED", "");
+  assert.equal(successfulOcr, "automatic");
+  assert.deepEqual(classifyReviewFieldSources(savedFields, successfulOcr), savedFields);
+
   assert.equal(normalizeImportedPhone("Tel: +48 (600) 123-456"), "+48600123456");
   assert.equal(normalizeImportedPhone(600123456), "600123456");
   for (const x of [undefined, "", "13/12/2026", "2026-12-13", "QA-FAKE-20261213", "cmxpumfpu000sv1jxg1pgndsw"]) {

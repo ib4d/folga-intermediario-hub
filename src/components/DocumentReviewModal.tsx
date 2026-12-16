@@ -10,6 +10,7 @@ import {
   isOcrReviewRequiredStatus,
   isManualReviewOcrStatus,
 } from "@/lib/document-display";
+import { classifyReviewFieldSources, getReviewOcrMode } from "@/lib/review-ocr-status";
 
 type ReviewableDocument = {
   id: string;
@@ -1672,10 +1673,12 @@ export default function DocumentReviewModal({
     () => getSuggestedDispositionOptions(duplicateContext),
     [duplicateContext],
   );
+  const ocrMode = getReviewOcrMode(doc.ocrStatus, getExtractedData(doc.extractedData).ocrStatus, initialState.form.ocrError);
+  const isManualReviewDocument = ocrMode !== "automatic";
+  const initialFieldSources = classifyReviewFieldSources(initialState.fieldSources, ocrMode);
   const [form, setForm] = useState(initialState.form);
-  const [fieldSources, setFieldSources] = useState(initialState.fieldSources);
+  const [fieldSources, setFieldSources] = useState(initialFieldSources);
   const [errorMessage, setErrorMessage] = useState("");
-  const isManualReviewDocument = doc.ocrStatus === "FAILED" || isManualReviewOcrStatus(doc.ocrStatus);
   const reviewChecklist = useMemo(() => buildManualReviewChecklist(form, fieldSources), [fieldSources, form]);
   const reviewSignalSources = useMemo(() => {
     const excludedKeys = new Set(["type", "documentDisposition", "markVerified", "ocrError"]);
@@ -1807,7 +1810,7 @@ export default function DocumentReviewModal({
         style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem" }}
         onClick={() => {
           setForm(initialState.form);
-          setFieldSources(initialState.fieldSources);
+          setFieldSources(initialFieldSources);
           setErrorMessage("");
           setIsOpen(true);
         }}
@@ -1850,7 +1853,7 @@ export default function DocumentReviewModal({
                 </div>
               </aside>
               <div className="ori-review-fields">
-            {isManualReviewDocument ? (
+            {ocrMode === "manual" ? (
               <div
                 style={{
                   marginBottom: "1rem",
@@ -1865,9 +1868,9 @@ export default function DocumentReviewModal({
                 Documento guardado y pendiente de revision manual antes de consolidar los datos.
               </div>
             ) : null}
-            {form.ocrError ? (
+            {ocrMode === "failed" ? (
               <p className="form-message-error" style={{ marginBottom: "1rem" }}>
-                La lectura automatica no pudo completar este documento: {form.ocrError}
+                Falló la lectura automática. Los datos guardados no se cuentan como extraídos por OCR. {form.ocrError}
               </p>
             ) : null}
             {duplicateContext ? (
@@ -1970,7 +1973,9 @@ export default function DocumentReviewModal({
                 </p>
               ) : (
                 <p style={{ margin: "0.35rem 0 0.75rem", color: "#15803d", fontSize: "0.85rem", fontWeight: 700 }}>
-                  Los campos clave ya tienen valor. Puedes guardar la revision con mayor confianza.
+                  {isManualReviewDocument
+                    ? "Los campos clave tienen valor. Contrástalos con el PDF antes de verificar."
+                    : "Los campos clave ya tienen valor. Puedes guardar la revision con mayor confianza."}
                 </p>
               )}
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.75rem" }}>
@@ -2018,7 +2023,9 @@ export default function DocumentReviewModal({
                 <SourceBadge source="MANUAL" />
               </div>
               <p style={{ margin: "0 0 0.85rem", color: "#6b7280", fontSize: "0.78rem", fontWeight: 700 }}>
-                {manualCount > 0 || reviewChecklist.missingRequired.length > 0
+                {isManualReviewDocument
+                  ? "Revisa los valores guardados frente al documento original."
+                  : manualCount > 0 || reviewChecklist.missingRequired.length > 0
                   ? "Empieza por los campos manuales y pendientes para cerrar la revision mas rapido."
                   : "La revision ya viene muy completa y deberia cerrarse sin mucho esfuerzo."}
               </p>
@@ -2050,7 +2057,7 @@ export default function DocumentReviewModal({
                   Cobertura OCR de campos clave
                 </span>
                 <span style={{ fontSize: "0.78rem", fontWeight: 900, color: "#374151" }}>
-                  {autofillCoverage}% · {coverageLabel}
+                  {isManualReviewDocument ? "No disponible" : `${autofillCoverage}% · ${coverageLabel}`}
                 </span>
               </div>
               <div
@@ -2073,7 +2080,9 @@ export default function DocumentReviewModal({
                   Estado de revision
                 </span>
                 <span style={{ fontSize: "0.78rem", fontWeight: 900, color: "#374151" }}>
-                  {autofillCoverage >= 80
+                  {isManualReviewDocument
+                    ? "Revisión manual: contrasta los datos con el PDF"
+                    : autofillCoverage >= 80
                     ? "OCR cubre la mayoría; verifica cada dato"
                     : autofillCoverage >= 50
                       ? "OCR parcial; verifica los datos restantes"
@@ -2099,7 +2108,9 @@ export default function DocumentReviewModal({
                   Siguiente paso
                 </span>
                 <span style={{ fontSize: "0.78rem", fontWeight: 900, color: "#374151" }}>
-                  {manualCount > 0 || reviewChecklist.missingRequired.length > 0
+                  {isManualReviewDocument
+                    ? "Verifica los datos en el original antes de confirmar."
+                    : manualCount > 0 || reviewChecklist.missingRequired.length > 0
                     ? "Completa primero los campos pendientes y revisa con cuidado los ya tocados manualmente."
                     : "Puedes guardar la revision ahora mismo."}
                 </span>
@@ -2122,13 +2133,15 @@ export default function DocumentReviewModal({
                   Resumen rapido
                 </span>
                 <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "#374151" }}>
-                  OCR/MRZ {autoFilledCount} · Ficha/archivo {existingDataCount} · Manual {manualCount} · Pendientes clave {reviewChecklist.missingRequired.length}
+                  OCR/MRZ {autoFilledCount} · Ficha/archivo/registro {existingDataCount} · Manual {manualCount} · Pendientes clave {reviewChecklist.missingRequired.length}
                 </span>
               </div>
               <p style={{ margin: "0 0 0.85rem", color: "#374151", fontSize: "0.78rem", fontWeight: 700 }}>
                 {reviewChecklist.missingRequired.length > 0
                   ? `Todavia faltan ${reviewChecklist.missingRequired.length} campos clave.`
-                  : manualCount > 0
+                  : isManualReviewDocument
+                    ? "Campos completos; la lectura automática no los valida."
+                    : manualCount > 0
                     ? "La base ya esta completa y solo quedan ajustes manuales finos."
                     : "La revision ya esta lista para guardar."}
               </p>
