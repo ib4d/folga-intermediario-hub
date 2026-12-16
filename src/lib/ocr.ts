@@ -1,3 +1,5 @@
+import { createRequire } from "node:module";
+import { dirname, join, sep } from "node:path";
 import { DocumentAnalysisClient, AzureKeyCredential } from "@azure/ai-form-recognizer";
 
 const endpoint = process.env.AZURE_DI_ENDPOINT;
@@ -1595,13 +1597,17 @@ function hasExtractedIdentityData(data: OcrExtractedData): boolean {
 async function renderPdfPagesToImageBuffers(fileBuffer: Buffer): Promise<Buffer[] | null> {
   try {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { createCanvas } = require("canvas") as typeof import("canvas");
+    const requireRuntime = createRequire(join(process.cwd(), "package.json"));
+    const pdfAssets = dirname(requireRuntime.resolve("pdfjs-dist/package.json"));
 
     const loadingTask = pdfjs.getDocument({
       data: new Uint8Array(fileBuffer),
       disableWorker: true,
       useWorkerFetch: false,
+      standardFontDataUrl: join(pdfAssets, "standard_fonts").split(sep).join("/") + "/",
+      cMapUrl: join(pdfAssets, "cmaps").split(sep).join("/") + "/",
+      cMapPacked: true,
+      wasmUrl: join(pdfAssets, "wasm").split(sep).join("/") + "/",
     } as never);
     const pdf = await loadingTask.promise;
 
@@ -1610,11 +1616,17 @@ async function renderPdfPagesToImageBuffers(fileBuffer: Buffer): Promise<Buffer[
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber);
         const viewport = page.getViewport({ scale: 2 });
-        const canvas = createCanvas(viewport.width, viewport.height);
-        const context = canvas.getContext("2d");
+        // Use the same native canvas implementation as PDF.js for Path2D and fonts.
+        const factory = pdf.canvasFactory as {
+          create(width: number, height: number): {
+            canvas: { toBuffer(type: "image/png"): Buffer };
+            context: unknown;
+          };
+        };
+        const { canvas, context } = factory.create(Math.ceil(viewport.width), Math.ceil(viewport.height));
         await page.render({
-          canvasContext: context as never,
-          canvas: canvas as never,
+          canvasContext: context,
+          canvas,
           viewport,
         } as never).promise;
         renderedPages.push(canvas.toBuffer("image/png"));
